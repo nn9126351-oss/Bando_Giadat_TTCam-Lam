@@ -1,0 +1,3274 @@
+<!doctype html>
+<html lang="vi">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width,viewport-fit=cover">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="theme-color" content="#0a2351">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <link rel="stylesheet" href="./custom_code/custom.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>BẢN ĐỒ TRA CỨU GIÁ ĐẤT KHU VỰC TRUNG TÂM XÃ CAM LÂM (TT CAM ĐỨC CŨ)</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+
+        <!-- Thanh tìm kiếm (cố định, giữa phía trên) -->
+        <div id="lt-search" class="lt-search" role="search">
+            <div class="lt-search-box">
+                <i class="fas fa-search lt-search-ico" aria-hidden="true"></i>
+                <input id="lt-search-input" class="lt-search-input" type="text" autocomplete="off" spellcheck="false"
+                       placeholder="Tìm số tờ, số thửa hoặc chủ sử dụng đất..."
+                       aria-label="Tìm kiếm thửa đất theo số tờ, số thửa hoặc tên chủ sử dụng đất">
+                <button id="lt-search-clear" class="lt-search-clear" type="button" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="lt-search-list" class="lt-search-list"></div>
+        </div>
+
+        <!-- Hộp thoại Thông tin / Hướng dẫn (nút i) -->
+        <div id="lt-modal" class="lt-modal" role="dialog" aria-modal="true" aria-labelledby="lt-modal-title">
+            <div class="lt-modal-card">
+                <div class="lt-modal-head">
+                    <div class="lt-mh-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#cfe1ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+                    <div>
+                        <h2 id="lt-modal-title">Thông tin &amp; hướng dẫn sử dụng</h2>
+                        <p>Bản đồ tra cứu giá đất · Xã Cam Lâm (thị trấn Cam Đức cũ)</p>
+                    </div>
+                    <button id="lt-modal-close" class="lt-modal-close" type="button" aria-label="Đóng"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="lt-modal-body">
+
+                    <div class="lt-msec">
+                        <h3><span class="lt-ico"><i class="fas fa-info-circle"></i></span> Giới thiệu</h3>
+                        <p>Bản đồ tra cứu giá đất khu vực trung tâm xã Cam Lâm (thị trấn Cam Đức cũ) được xây dựng trên nền tảng GIS, kết hợp dữ liệu địa chính với bảng giá đất do Nhà nước ban hành năm 2026.</p>
+                        <p>Bản đồ thể hiện thông tin thửa đất, mục đích sử dụng đất, vị trí và đơn giá tương ứng cho từng loại đất, cho phép người dùng xác định vị trí và tra cứu thông tin giá đất đến từng thửa đất.</p>
+                    </div>
+
+                    <div class="lt-msec">
+                        <h3><span class="lt-ico"><i class="fas fa-balance-scale"></i></span> Căn cứ pháp lý</h3>
+                        <div class="lt-badges">
+                            <span class="lt-badge"><i class="fas fa-landmark"></i> Bảng giá đất do Nhà nước ban hành năm 2026</span>
+                            <span class="lt-badge soft"><i class="fas fa-layer-group"></i> Dữ liệu địa chính</span>
+                        </div>
+                        <!-- Có thể bổ sung số hiệu, ngày ban hành của Quyết định bảng giá đất tại đây, ví dụ:
+                             <span class="lt-badge soft"><i class="fas fa-file-alt"></i> Quyết định số .../2026/QĐ-UBND</span> -->
+                    </div>
+
+                    <div class="lt-msec">
+                        <h3><span class="lt-ico"><i class="fas fa-database"></i></span> Dữ liệu giá đất Cam Lâm</h3>
+                        <div class="lt-badges">
+                            <span class="lt-badge soft">Hiện trạng sử dụng đất</span>
+                            <span class="lt-badge soft">Giá đất phi nông nghiệp</span>
+                            <span class="lt-badge soft">Giá đất nông nghiệp</span>
+                            <span class="lt-badge soft">Giao thông</span>
+                        </div>
+                        <div class="lt-stats">
+                            <div class="lt-stat"><b>Kmđ = 1</b><span>Hệ số quy ước hiển thị trên bản đồ</span></div>
+                            <div class="lt-stat"><b>K = 1,6</b><span>Hệ số mức biến động thị trường</span></div>
+                            <div class="lt-stat"><b>DSN</b><span>Quy ước thuộc trường hợp tự chủ tài chính</span></div>
+                        </div>
+                    </div>
+
+                    <div class="lt-msec">
+                        <h3><span class="lt-ico"><i class="fas fa-mouse-pointer"></i></span> Hướng dẫn nhanh</h3>
+                        <ol class="lt-steps">
+                            <li>Mở đường dẫn Webmap hoặc quét mã QR để truy cập hệ thống.</li>
+                            <li>Kéo bản đồ, kết hợp phóng to, thu nhỏ để xác định khu vực cần tra cứu. Bấm nút <b>ngôi nhà</b> để quay về toàn cảnh.</li>
+                            <li>Trong bảng <b>Lớp bản đồ</b>, chọn lớp dữ liệu cần xem: hiện trạng sử dụng đất, giá đất nông nghiệp hoặc giá đất phi nông nghiệp.</li>
+                            <li>Bấm trực tiếp vào thửa đất để xem bảng thông tin (số tờ, số thửa, loại đất, giá đất tương ứng), hoặc dùng thanh tìm kiếm phía trên theo số tờ, số thửa, tên chủ sử dụng đất.</li>
+                            <li>Dựa vào thông tin hiển thị để xác định vị trí, mục đích sử dụng và đơn giá đất của thửa đất đang quan tâm.</li>
+                        </ol>
+                    </div>
+
+                    <div class="lt-msec">
+                        <div class="lt-warn">
+                            <b><i class="fas fa-exclamation-circle"></i> Lưu ý</b>
+                            <ul>
+                                <li>Giá đất hiển thị trên bản đồ quy ước hệ số Kmđ = 1.</li>
+                                <li>Giá đất DSN quy ước thuộc trường hợp tự chủ tài chính (trường hợp chưa tự chủ tài chính hệ số = 1).</li>
+                                <li>Hệ số K mức biến động thị trường = 1,6.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/Gitnngnghip_0.js"></script>
+        <script src="data/Gitphinngnghip_1.js"></script>
+        <script src="data/Hintrngsdngt_2.js"></script>
+        <script src="data/Giaothng_3.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: 'rgba(255, 255, 0, 1.00)',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillOpacity: 1
+              });
+            }
+        }
+
+        /* =====================================================================
+           KHỞI TẠO BẢN ĐỒ
+           ===================================================================== */
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        })
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+                var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        // If already loaded (cache), update immediately
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+
+        /* =====================================================================
+           BẢN ĐỒ NỀN (3)
+           ===================================================================== */
+        var basemapGoogle = L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}', {
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            maxZoom: 28,
+            maxNativeZoom: 20,
+            attribution: 'Map data &copy; Google'
+        });
+        var basemapSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 28,
+            maxNativeZoom: 19,
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+        });
+        basemapGoogle.addTo(map);
+
+        /* =====================================================================
+           TIỆN ÍCH CHUNG CHO POPUP / TÌM KIẾM
+           ===================================================================== */
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, function(c) {
+                return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+            });
+        }
+        function isEmpty(v) {
+            return v === null || v === undefined || String(v).trim() === '' || String(v).trim().toUpperCase() === 'NULL';
+        }
+        function fmtNumber(v, maxDec) {
+            var n = Number(String(v).replace(/,/g, '.'));
+            if (!isFinite(n)) { return null; }
+            return n.toLocaleString('vi-VN', {maximumFractionDigits: maxDec});
+        }
+        function fmtMoney(v) {
+            var s = fmtNumber(v, 0);
+            return s === null ? esc(v) : s + ' <span class="lt-unit">đồng/m²</span>';
+        }
+        function fmtArea(v) {
+            var s = fmtNumber(v, 1);
+            return s === null ? esc(v) : s + ' <span class="lt-unit">m²</span>';
+        }
+        function fmtPlain(v) {
+            return esc(v);
+        }
+        function fmtCodes(v) {
+            return String(v).split(/\s*\+\s*/).map(function(c) {
+                return '<span class="lt-chip">' + esc(c) + '</span>';
+            }).join('');
+        }
+        function trRow(label, valueHtml, cls) {
+            return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + label + '</th><td>' + valueHtml + '</td></tr>';
+        }
+        function tableFrom(props, fields) {
+            // fields: [[key, label, formatter, rowClass], ...]
+            var out = '';
+            fields.forEach(function(f) {
+                var v = props[f[0]];
+                if (isEmpty(v)) { return; }
+                out += trRow(f[1], (f[2] || fmtPlain)(v), f[3]);
+            });
+            return out ? '<table class="lt-table">' + out + '</table>' : '';
+        }
+        function popupShell(title, subtitle, bodyHtml) {
+            return '<div class="lt-pop"><div class="lt-pop-head"><div class="lt-pop-title">' + title + '</div>' +
+                   (subtitle ? '<div class="lt-pop-sub">' + esc(subtitle) + '</div>' : '') +
+                   '</div><div class="lt-pop-body">' + bodyHtml + '</div>' +
+                   '<div class="lt-pop-foot"><button type="button" class="lt-copy">Sao chép thông tin</button></div></div>';
+        }
+        function parcelTitle(p) {
+            var a = [];
+            if (!isEmpty(p.soto)) { a.push('Tờ bản đồ ' + esc(p.soto)); }
+            if (!isEmpty(p.sothua)) { a.push('Thửa ' + esc(p.sothua)); }
+            return a.length ? a.join(' · ') : 'Thông tin đối tượng';
+        }
+        var PARCEL_FIELDS = [
+            ['soto', 'Số tờ'],
+            ['sothua', 'Số thửa'],
+            ['loaidat', 'Loại đất', fmtCodes],
+            ['dientich', 'Diện tích', fmtArea],
+            ['csdd', 'Chủ sử dụng đất'],
+            ['diachi', 'Địa chỉ']
+        ];
+        var ROAD_FIELDS = [
+            ['ten', 'Tên đường'],
+            ['tu', 'Từ đoạn'],
+            ['den', 'Đến đoạn']
+        ];
+        var POPUP_OPTIONS = {
+            className: 'lt-popup',
+            minWidth: 280,
+            maxWidth: 380,
+            autoPanPaddingTopLeft: [30, 90],
+            autoPanPaddingBottomRight: [30, 30]
+        };
+        map.on('popupopen', function(e) {
+            var root = e.popup.getElement ? e.popup.getElement() : e.popup._container;
+            var btn = root && root.querySelector('.lt-copy');
+            if (!btn) { return; }
+            btn.addEventListener('click', function() {
+                var pop = root.querySelector('.lt-pop'), lines = [];
+                lines.push(pop.querySelector('.lt-pop-title').textContent + ' (' + pop.querySelector('.lt-pop-sub').textContent + ')');
+                Array.prototype.forEach.call(pop.querySelectorAll('.lt-pop-body > *'), function(el) {
+                    if (el.classList.contains('lt-sec')) { lines.push('', el.textContent.toUpperCase()); }
+                    else if (el.classList.contains('lt-pgroup-title')) { lines.push(el.textContent); }
+                    Array.prototype.forEach.call(el.querySelectorAll('tr'), function(tr) {
+                        lines.push(tr.cells[0].textContent + ': ' + tr.cells[1].textContent.replace(/\s+/g, ' ').trim());
+                    });
+                    if (el.classList.contains('lt-note')) { lines.push(el.textContent); }
+                });
+                var text = lines.join('\n');
+                function done() { btn.textContent = 'Đã sao chép ✓'; setTimeout(function() { btn.textContent = 'Sao chép thông tin'; }, 1600); }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done, function() { fallback(); });
+                } else { fallback(); }
+                function fallback() {
+                    var ta = document.createElement('textarea');
+                    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                    document.body.appendChild(ta); ta.select();
+                    try { document.execCommand('copy'); done(); } catch (err) {}
+                    document.body.removeChild(ta);
+                }
+            });
+        });
+        function bindHover(layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+        }
+        function bindBuilder(layer, builder) {
+            // Nội dung popup được dựng khi bấm vào đối tượng (nhẹ, nhanh khi tải trang)
+            layer.bindPopup(function(l) { return builder(l.feature); }, POPUP_OPTIONS);
+        }
+
+        /* ----- Tra cứu chéo giữa các lớp (khóa Số tờ|Số thửa, dự phòng giao cắt không gian) ----- */
+        function geomPolys(geom) {
+            if (!geom) { return []; }
+            if (geom.type === 'Polygon') { return [geom.coordinates]; }
+            if (geom.type === 'MultiPolygon') { return geom.coordinates; }
+            return [];
+        }
+        function ptInRing(x, y, ring) {
+            var inside = false;
+            for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+                if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) { inside = !inside; }
+            }
+            return inside;
+        }
+        function ptInPoly(x, y, poly) {
+            if (!ptInRing(x, y, poly[0])) { return false; }
+            for (var k = 1; k < poly.length; k++) { if (ptInRing(x, y, poly[k])) { return false; } }
+            return true;
+        }
+        function ptInGeom(x, y, geom) {
+            var polys = geomPolys(geom);
+            for (var i = 0; i < polys.length; i++) { if (ptInPoly(x, y, polys[i])) { return true; } }
+            return false;
+        }
+        function ringArea(ring) {
+            var a = 0;
+            for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                a += (ring[j][0] * ring[i][1]) - (ring[i][0] * ring[j][1]);
+            }
+            return a / 2;
+        }
+        function interiorPoint(geom) {
+            var polys = geomPolys(geom);
+            if (!polys.length) { return null; }
+            var best = polys[0], bestA = -1;
+            polys.forEach(function(p) {
+                var a = Math.abs(ringArea(p[0]));
+                if (a > bestA) { bestA = a; best = p; }
+            });
+            var ring = best[0], cx = 0, cy = 0, A = ringArea(ring);
+            if (Math.abs(A) > 0) {
+                for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                    var f = ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+                    cx += (ring[j][0] + ring[i][0]) * f;
+                    cy += (ring[j][1] + ring[i][1]) * f;
+                }
+                cx /= (6 * A); cy /= (6 * A);
+                if (ptInPoly(cx, cy, best)) { return [cx, cy]; }
+            } else {
+                cx = ring[0][0]; cy = ring[0][1];
+            }
+            // Đường quét ngang qua trọng tâm: lấy khoảng giao nằm trong thửa rộng nhất
+            var xs = [];
+            best.forEach(function(r) {
+                for (var m = 0, n = r.length - 1; m < r.length; n = m++) {
+                    var y1 = r[m][1], y2 = r[n][1];
+                    if ((y1 > cy) !== (y2 > cy)) {
+                        xs.push((r[n][0] - r[m][0]) * (cy - y1) / (y2 - y1) + r[m][0]);
+                    }
+                }
+            });
+            xs.sort(function(a, b) { return a - b; });
+            var bx = null, bw = -1;
+            for (var q = 0; q + 1 < xs.length; q += 2) {
+                if (xs[q + 1] - xs[q] > bw) { bw = xs[q + 1] - xs[q]; bx = (xs[q + 1] + xs[q]) / 2; }
+            }
+            return bx === null ? [ring[0][0], ring[0][1]] : [bx, cy];
+        }
+        function geomBBox(geom) {
+            var b = [Infinity, Infinity, -Infinity, -Infinity];
+            geomPolys(geom).forEach(function(p) {
+                p[0].forEach(function(c) {
+                    if (c[0] < b[0]) { b[0] = c[0]; } if (c[1] < b[1]) { b[1] = c[1]; }
+                    if (c[0] > b[2]) { b[2] = c[0]; } if (c[1] > b[3]) { b[3] = c[1]; }
+                });
+            });
+            return b;
+        }
+        function parcelKey(p) {
+            return (isEmpty(p.soto) ? '' : String(p.soto).trim()) + '|' + (isEmpty(p.sothua) ? '' : String(p.sothua).trim());
+        }
+        var _priceIdx = null;
+        function getPriceIndex() {
+            if (_priceIdx) { return _priceIdx; }
+            _priceIdx = {pnn: {byKey: {}, all: []}, nn: {byKey: {}, all: []}};
+            function add(bucket, json) {
+                ((json && json.features) || []).forEach(function(f) {
+                    if (!f || !f.properties) { return; }
+                    var rec = {props: f.properties, geom: f.geometry, bbox: geomBBox(f.geometry)};
+                    var k = parcelKey(f.properties);
+                    if (k !== '|') { (bucket.byKey[k] = bucket.byKey[k] || []).push(rec); }
+                    bucket.all.push(rec);
+                });
+            }
+            add(_priceIdx.pnn, typeof json_Gitphinngnghip_1 !== 'undefined' ? json_Gitphinngnghip_1 : null);
+            add(_priceIdx.nn, typeof json_Gitnngnghip_0 !== 'undefined' ? json_Gitnngnghip_0 : null);
+            return _priceIdx;
+        }
+        function findRecord(bucket, props, pt) {
+            var list = bucket.byKey[parcelKey(props)];
+            if (list && list.length) {
+                if (list.length > 1 && pt) {
+                    for (var i = 0; i < list.length; i++) {
+                        if (ptInGeom(pt[0], pt[1], list[i].geom)) { return list[i].props; }
+                    }
+                }
+                return list[0].props;
+            }
+            if (pt) {   // dự phòng: giao cắt không gian theo điểm nằm trong thửa
+                for (var j = 0; j < bucket.all.length; j++) {
+                    var r = bucket.all[j], b = r.bbox;
+                    if (pt[0] >= b[0] && pt[0] <= b[2] && pt[1] >= b[1] && pt[1] <= b[3] && ptInGeom(pt[0], pt[1], r.geom)) {
+                        return r.props;
+                    }
+                }
+            }
+            return null;
+        }
+        // Loại đất hiện trạng -> nguồn dữ liệu giá + nhóm giá áp dụng
+        // 'pnn' = lớp Giá đất phi nông nghiệp (gia_XXX), 'nn' = lớp Giá đất nông nghiệp (CHN/CLN/NTS)
+        var CODE_MAP = {
+            'ODT': ['pnn', 'ODT'], 'TSC': ['pnn', 'TSC'], 'CQA': ['pnn', 'CQA'], 'DSN': ['pnn', 'DSN'],
+            'SKC': ['pnn', 'SKC'], 'DCH': ['pnn', 'DCH'], 'TON': ['pnn', 'TON'], 'TIN': ['pnn', 'TIN'], 'NTD': ['pnn', 'NTD'],
+            'DGD': ['pnn', 'DSN'], 'DYT': ['pnn', 'DSN'], 'DVH': ['pnn', 'DSN'],
+            'CLN': ['nn', 'CLN'], 'NTS': ['nn', 'NTS'],
+            'HNK': ['nn', 'CHN'], 'LUC': ['nn', 'CHN'], 'LUK': ['nn', 'CHN']
+        };
+        function roadText(rec) {
+            if (!rec) { return ''; }
+            var t = '';
+            if (!isEmpty(rec.ten)) { t = '<b>' + esc(rec.ten) + '</b>'; }
+            var seg = [];
+            if (!isEmpty(rec.tu)) { seg.push('từ ' + esc(rec.tu)); }
+            if (!isEmpty(rec.den)) { seg.push('đến ' + esc(rec.den)); }
+            if (seg.length) { t += (t ? '<br>' : '') + seg.join(' ') ; }
+            return t;
+        }
+        function priceBlock(feature) {
+            var p = feature.properties || {};
+            var codes = isEmpty(p.loaidat) ? [] : String(p.loaidat).split(/[+,;\/\s]+/).filter(Boolean);
+            var idx = getPriceIndex();
+            var pt = interiorPoint(feature.geometry);
+            var match = {pnn: findRecord(idx.pnn, p, pt), nn: findRecord(idx.nn, p, pt)};
+            var html = '<div class="lt-sec lt-sec-price">Giá đất &amp; đoạn giao thông được áp giá</div>';
+            var seen = {}, shown = 0, priced = [];
+            codes.forEach(function(code) {
+                code = code.toUpperCase();
+                var m = CODE_MAP[code];
+                if (!m) { return; }
+                var sk = m[0] + m[1];
+                if (seen[sk]) { return; }
+                seen[sk] = true;
+                var rec = match[m[0]], grp = m[1], rows = '', gia, goc, heso, vitri;
+                if (rec) {
+                    if (m[0] === 'pnn') {
+                        gia = rec['gia_' + grp]; goc = rec[grp + '_goc'];
+                        heso = rec[grp === 'ODT' ? 'heso' : 'heso_' + grp]; vitri = rec['vitri_' + grp];
+                    } else {
+                        gia = rec[grp]; vitri = rec['vitri_' + grp];
+                    }
+                }
+                var title = '<span class="lt-chip">' + esc(code) + '</span>' + (grp !== code ? ' <small>áp dụng nhóm giá ' + esc(grp) + '</small>' : '');
+                if (!rec || isEmpty(gia)) {
+                    html += '<div class="lt-pgroup"><div class="lt-pgroup-title">' + title + '</div>' +
+                            '<div class="lt-note">Chưa có đơn giá tương ứng trong dữ liệu cho thửa đất này.</div></div>';
+                    shown++;
+                    return;
+                }
+                rows += trRow('Giá đất', fmtMoney(gia), 'lt-price');
+                var gnum = Number(String(gia).replace(/,/g, '.'));
+                if (isFinite(gnum)) { priced.push(gnum); }
+                if (!isEmpty(goc)) { rows += trRow('Giá gốc', fmtMoney(goc)); }
+                if (!isEmpty(heso)) { rows += trRow('Hệ số', esc(heso)); }
+                if (!isEmpty(vitri)) { rows += trRow('Vị trí', esc(vitri)); }
+                var rt = roadText(rec);
+                rows += trRow('Đoạn giao thông được áp giá', rt || '—');
+                html += '<div class="lt-pgroup"><div class="lt-pgroup-title">' + title + '</div><table class="lt-table">' + rows + '</table></div>';
+                shown++;
+            });
+            if (priced.length === 1) {
+                var area = Number(String(p.dientich).replace(/,/g, '.'));
+                if (isFinite(area) && area > 0) {
+                    html += '<div class="lt-sec">Giá trị tham khảo</div><table class="lt-table">' +
+                            trRow('Diện tích × đơn giá', '<b>' + Math.round(area * priced[0]).toLocaleString('vi-VN') + '</b> <span class="lt-unit">đồng</span>', 'lt-price') +
+                            '</table><div class="lt-note">Chỉ mang tính tham khảo: tính bằng diện tích × đơn giá trong bảng giá đất, chưa xét các hệ số điều chỉnh khác.</div>';
+                }
+            }
+            if (!shown) {
+                html += '<div class="lt-note">Loại đất này không có đơn giá tương ứng trong bảng giá đất hoặc chưa xác định được loại đất.</div>';
+            }
+            return html;
+        }
+
+        /* =====================================================================
+           POPUP TỪNG LỚP (4)
+           ===================================================================== */
+        function pop_Gitnngnghip_0(feature, layer) {
+            bindHover(layer);
+            bindBuilder(layer, function(f) {
+                var p = f.properties || {};
+                var body = '<div class="lt-sec">Thông tin thửa đất</div>' + tableFrom(p, PARCEL_FIELDS);
+                var road = tableFrom(p, ROAD_FIELDS);
+                if (road) { body += '<div class="lt-sec">Đoạn giao thông được áp giá</div>' + road; }
+                [['CHN', 'Đất trồng cây hàng năm'], ['CLN', 'Đất trồng cây lâu năm'], ['NTS', 'Đất nuôi trồng thủy sản']].forEach(function(g) {
+                    var gia = p[g[0]], vt = p['vitri_' + g[0]];
+                    if (isEmpty(gia) && isEmpty(vt)) { return; }
+                    var rows = '';
+                    if (!isEmpty(gia)) { rows += trRow('Giá đất', fmtMoney(gia), 'lt-price'); }
+                    if (!isEmpty(vt)) { rows += trRow('Vị trí', esc(vt)); }
+                    body += '<div class="lt-pgroup"><div class="lt-pgroup-title"><span class="lt-chip">' + g[0] + '</span> <small>' + g[1] + '</small></div><table class="lt-table">' + rows + '</table></div>';
+                });
+                return popupShell(parcelTitle(p), 'Giá đất nông nghiệp', body);
+            });
+        }
+        var PNN_GROUPS = ['ODT', 'TSC', 'CQA', 'DSN', 'SKC', 'DCH', 'TON', 'TIN', 'NTD'];
+        function pop_Gitphinngnghip_1(feature, layer) {
+            bindHover(layer);
+            bindBuilder(layer, function(f) {
+                var p = f.properties || {};
+                var body = '<div class="lt-sec">Thông tin thửa đất</div>' + tableFrom(p, PARCEL_FIELDS);
+                var road = tableFrom(p, ROAD_FIELDS);
+                if (road) { body += '<div class="lt-sec">Đoạn giao thông được áp giá</div>' + road; }
+                // Gộp thẻ CHỈ khi các loại đất trùng khớp hoàn toàn Giá đất, Giá gốc, Hệ số và Vị trí
+                var cards = [], bySig = {};
+                PNN_GROUPS.forEach(function(g) {
+                    var gia = p['gia_' + g], goc = p[g + '_goc'], heso = p[g === 'ODT' ? 'heso' : 'heso_' + g], vt = p['vitri_' + g];
+                    if (isEmpty(gia) && isEmpty(goc) && isEmpty(heso) && isEmpty(vt)) { return; }
+                    var sig = [gia, goc, heso, vt].map(function(v) { return isEmpty(v) ? '' : String(v).trim(); }).join('\u0001');
+                    if (bySig[sig] === undefined) {
+                        bySig[sig] = cards.length;
+                        cards.push({codes: [g], gia: gia, goc: goc, heso: heso, vt: vt});
+                    } else {
+                        cards[bySig[sig]].codes.push(g);
+                    }
+                });
+                cards.forEach(function(c) {
+                    var rows = '';
+                    if (!isEmpty(c.gia)) { rows += trRow('Giá đất', fmtMoney(c.gia), 'lt-price'); }
+                    if (!isEmpty(c.goc)) { rows += trRow('Giá gốc', fmtMoney(c.goc)); }
+                    if (!isEmpty(c.heso)) { rows += trRow('Hệ số', esc(c.heso)); }
+                    if (!isEmpty(c.vt)) { rows += trRow('Vị trí', esc(c.vt)); }
+                    var badges = c.codes.map(function(g) { return '<span class="lt-chip">' + g + '</span>'; }).join('');
+                    body += '<div class="lt-pgroup"><div class="lt-pgroup-title">' + badges + '</div><table class="lt-table">' + rows + '</table></div>';
+                });
+                return popupShell(parcelTitle(p), 'Giá đất phi nông nghiệp', body);
+            });
+        }
+        function pop_Hintrngsdngt_2(feature, layer) {
+            bindHover(layer);
+            bindBuilder(layer, function(f) {
+                var p = f.properties || {};
+                var body = '<div class="lt-sec">Thông tin thửa đất</div>' + tableFrom(p, PARCEL_FIELDS) + priceBlock(f);
+                return popupShell(parcelTitle(p), 'Hiện trạng sử dụng đất', body);
+            });
+        }
+        function pop_Giaothng_3(feature, layer) {
+            bindHover(layer);
+            bindBuilder(layer, function(f) {
+                var p = f.properties || {};
+                var rows = tableFrom(p, [
+                    ['ten', 'Tên đường'], ['tu', 'Từ đoạn'], ['den', 'Đến đoạn'],
+                    ['vt1', 'Vị trí 1'], ['vt2', 'Vị trí 2'], ['vt3', 'Vị trí 3'], ['vt4', 'Vị trí 4'], ['vt5', 'Vị trí 5']
+                ]);
+                return popupShell(isEmpty(p.ten) ? 'Đoạn giao thông' : esc(p.ten), 'Giao thông', '<div class="lt-sec">Thông tin đoạn đường</div>' + rows);
+            });
+        }
+
+        /* =====================================================================
+           BỘ ĐIỀU KHIỂN GIAO DIỆN
+           ===================================================================== */
+        // ----- 1. Thẻ tiêu đề -----
+        var title = new L.Control({'position':'topleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'lt-title');
+            L.DomEvent.disableClickPropagation(this._div);
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            var div = this._div;
+            div.innerHTML =
+                '<div class="lt-title-badge"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#cfe1ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>' +
+                '<div class="lt-title-text">' +
+                    '<h1 class="lt-title-main" style="margin:3px 0 0;">BẢN ĐỒ TRA CỨU GIÁ ĐẤT KHU VỰC TRUNG TÂM XÃ CAM LÂM (TT CAM ĐỨC CŨ)</h1>' +
+                    '<div class="lt-title-short">Giá đất xã Cam Lâm</div>' +
+                '</div>' +
+                '<i class="fas fa-chevron-down lt-title-chev"></i>';
+            var mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : {matches: false};
+            if (mq.matches) { div.classList.add('is-collapsed'); }
+            div.addEventListener('click', function() {
+                if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+                    div.classList.toggle('is-collapsed');
+                }
+            });
+        };
+        title.addTo(map);
+
+        // ----- 7. Nút "i" + hộp thoại thông tin -----
+        var infoControl = new L.Control({'position':'topright'});
+        infoControl.onAdd = function (map) {
+            var div = L.DomUtil.create('div', 'lt-info-btn');
+            div.innerHTML = '<a href="#" role="button" title="Thông tin &amp; hướng dẫn sử dụng" aria-label="Thông tin và hướng dẫn sử dụng"><i class="fas fa-info"></i></a>';
+            L.DomEvent.disableClickPropagation(div);
+            L.DomEvent.on(div.firstChild, 'click', function(e) {
+                L.DomEvent.stop(e);
+                document.getElementById('lt-modal').classList.add('is-open');
+            });
+            return div;
+        };
+        infoControl.addTo(map);
+        (function() {
+            var modal = document.getElementById('lt-modal');
+            function close() { modal.classList.remove('is-open'); }
+            document.getElementById('lt-modal-close').addEventListener('click', close);
+            modal.addEventListener('click', function(e) { if (e.target === modal) { close(); } });
+            document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { close(); } });
+        })();
+
+        // ----- Zoom +/- kèm nút Home (8) -----
+        var zoomControl = L.control.zoom({
+            position: 'topleft',
+            zoomInTitle: 'Phóng to',
+            zoomOutTitle: 'Thu nhỏ'
+        }).addTo(map);
+        var homeBounds = null;
+        function goHome() {
+            if (homeBounds) { map.fitBounds(homeBounds, {animate: true}); }
+        }
+        (function() {
+            var home = L.DomUtil.create('a', 'lt-home-btn', zoomControl.getContainer());
+            home.href = '#';
+            home.title = 'Về toàn cảnh bản đồ';
+            home.setAttribute('role', 'button');
+            home.setAttribute('aria-label', 'Về toàn cảnh bản đồ');
+            home.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
+            L.DomEvent.on(home, 'click', function(e) { L.DomEvent.stop(e); goHome(); });
+        })();
+
+        // ----- Định vị -----
+        L.control.locate({
+            locateOptions: {maxZoom: 19},
+            strings: {
+                title: 'Hiện vị trí của tôi',
+                popup: 'Bạn đang ở trong phạm vi {distance} {unit} quanh vị trí này',
+                outsideMapBoundsMsg: 'Bạn đang ở ngoài phạm vi bản đồ'
+            },
+            metersUnit: 'mét'
+        }).addTo(map);
+
+        // ----- 6. Công cụ đo đạc (Việt hóa) -----
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares',
+            activeColor: '#1f6feb',
+            completedColor: '#0a2351'
+        });
+        measureControl.addTo(map);
+        var measureToggle = document.getElementsByClassName('leaflet-control-measure-toggle')[0];
+        measureToggle.innerHTML = '';
+        measureToggle.className += ' fas fa-ruler-combined';
+        measureToggle.title = 'Đo diện tích & khoảng cách';
+        (function() {
+            var DICT = [
+                ['Start creating a measurement by adding points to the map', 'Bắt đầu đo bằng cách bấm chọn các điểm trên bản đồ'],
+                ['Measure distances and areas', 'Đo diện tích & khoảng cách'],
+                ['Create a new measurement', 'Tạo phép đo mới'],
+                ['Finish measurement', 'Hoàn thành'],
+                ['Center on this area', 'Căn giữa vùng này'],
+                ['Center on this line', 'Căn giữa đường này'],
+                ['Center on this location', 'Căn giữa điểm này'],
+                ['Linear measurement', 'Đo khoảng cách'],
+                ['Area measurement', 'Đo diện tích'],
+                ['Path distance', 'Tổng chiều dài'],
+                ['Point location', 'Tọa độ điểm'],
+                ['Last point', 'Điểm cuối'],
+                ['Sq Meters', 'Mét vuông'],
+                ['Sq Feet', 'Feet vuông'],
+                ['Sq Miles', 'Dặm vuông'],
+                ['Kilometers', 'Ki-lô-mét'],
+                ['Hectares', 'Hecta'],
+                ['Perimeter', 'Chu vi'],
+                ['Meters', 'Mét'],
+                ['Area', 'Diện tích'],
+                ['Cancel', 'Hủy bỏ'],
+                ['Delete', 'Xóa'],
+                ['Measure', 'Đo đạc'],
+                ['Acres', 'Mẫu Anh'],
+                ['Miles', 'Dặm'],
+                ['Feet', 'Feet']
+            ].map(function(d) { return [new RegExp('\\b' + d[0].replace(/ /g, '\\s+') + '\\b', 'gi'), d[1]]; });
+            var UNIT = '(?:Sq\\s+)?(?:Meters|Kilometers|Hectares|Feet|Miles|Acres)';
+            var NUM = new RegExp('(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?(?=\\s*' + UNIT + ')', 'gi');
+            function tr(s) {
+                var o = s.replace(NUM, function(m, a, b) { return a.replace(/,/g, '.') + (b ? ',' + b.slice(1) : ''); });
+                DICT.forEach(function(d) { o = o.replace(d[0], d[1]); });
+                return o;
+            }
+            function run(root) {
+                if (!root) { return; }
+                var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
+                while ((n = w.nextNode())) {
+                    var t = tr(n.nodeValue);
+                    if (t !== n.nodeValue) { n.nodeValue = t; }
+                }
+                var els = root.querySelectorAll('[title]');
+                for (var i = 0; i < els.length; i++) {
+                    var tt = tr(els[i].getAttribute('title'));
+                    if (tt !== els[i].getAttribute('title')) { els[i].setAttribute('title', tt); }
+                }
+            }
+            var pending = false;
+            function schedule() {
+                if (pending) { return; }
+                pending = true;
+                (window.requestAnimationFrame || setTimeout)(function() {
+                    pending = false;
+                    run(measureControl.getContainer());
+                    var pp = map.getPane('popupPane');
+                    var res = pp ? pp.querySelectorAll('.leaflet-measure-resultpopup') : [];
+                    for (var i = 0; i < res.length; i++) { run(res[i]); }
+                    measureToggle.title = 'Đo diện tích & khoảng cách';
+                });
+            }
+            if (window.MutationObserver) {
+                var mo = new MutationObserver(schedule);
+                var opts = {childList: true, subtree: true, characterData: true};
+                mo.observe(measureControl.getContainer(), opts);
+                mo.observe(map.getPane('popupPane'), opts);
+            }
+            schedule();
+        })();
+
+        L.control.scale({position: 'bottomleft', imperial: false, metric: true, maxWidth: 140}).addTo(map);
+
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+            if (bounds_group.getLayers().length) {
+                homeBounds = bounds_group.getBounds();
+                map.fitBounds(homeBounds);
+            }
+        }
+
+        function style_Gitnngnghip_0_0(feature) {
+            switch(String(feature.properties['CLN'])) {
+                case '41400':
+                    return {
+                pane: 'pane_Gitnngnghip_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(247,252,245,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '54000':
+                    return {
+                pane: 'pane_Gitnngnghip_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(123,199,124,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane_Gitnngnghip_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,68,27,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Gitnngnghip_0');
+        map.getPane('pane_Gitnngnghip_0').style.zIndex = 400;
+        map.getPane('pane_Gitnngnghip_0').style['mix-blend-mode'] = 'normal';
+        var layer_Gitnngnghip_0 = new L.geoJson(json_Gitnngnghip_0, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Gitnngnghip_0',
+            layerName: 'layer_Gitnngnghip_0',
+            pane: 'pane_Gitnngnghip_0',
+            onEachFeature: pop_Gitnngnghip_0,
+            style: style_Gitnngnghip_0_0,
+        });
+        bounds_group.addLayer(layer_Gitnngnghip_0);
+        map.addLayer(layer_Gitnngnghip_0);
+        function style_Gitphinngnghip_1_0(feature) {
+            switch(String(feature.properties['gia_ODT'])) {
+                case '532':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,245,240,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '228228':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,244,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '244530':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,242,236,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '251051':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,241,234,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '266266':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,239,232,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '268983':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,238,230,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '271700':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,237,228,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '277134':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,235,226,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '298870':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,234,224,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '304304':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,232,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '317889':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,231,220,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '323323':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,230,218,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '326040':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,228,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '349678':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,227,214,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '353210':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,225,212,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '355655':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,224,210,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '358644':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,221,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '366795':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,219,203,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '369512':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,216,200,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '380380':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,214,197,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '388531':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,212,193,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '403475':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,209,190,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '407550':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,207,187,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '415701':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,204,184,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '418418':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,202,180,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '434720':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,199,177,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '437437':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,197,174,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '440154':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,194,171,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '448305':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,192,167,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '456456':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,189,164,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '475475':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,187,161,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '475545':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,184,158,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '478192':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,181,154,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '479279':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,178,151,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '481181':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,176,148,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '484170':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,173,145,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '489060':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,170,142,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '499928':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,168,139,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '532532':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,165,136,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '532632':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,162,132,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '549921':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,159,129,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '562419':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,157,126,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '585785':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,154,123,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '599914':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,151,120,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '608608':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,148,117,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '611325':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,146,114,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '612412':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,143,111,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '641891':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,140,108,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '652080':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,138,106,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '669469':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,135,103,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '679250':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,132,100,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '679350':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,130,98,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '684684':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,127,95,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '703024':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,124,92,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '713212':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,122,90,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '713213':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,119,87,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '713318':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,116,84,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '730330':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,113,81,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '749892':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,111,79,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '760760':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,108,76,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '781253':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,105,74,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '798798':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(250,102,72,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '815100':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(249,99,70,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '836836':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(248,96,68,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '869440':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(248,93,66,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '874874':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(247,90,64,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '878678':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(246,87,62,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '912912':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(245,83,60,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '956384':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(244,80,58,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '978120':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(244,77,56,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1004203':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(243,74,54,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1027026':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(242,71,52,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1043328':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(241,68,50,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1075932':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(240,65,48,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1086800':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(240,61,46,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1095494':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(238,58,44,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1141140':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(236,56,43,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1195480':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(234,54,42,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1198197':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,51,41,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1255254':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(229,49,40,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1304106':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(226,47,39,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1304160':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(224,44,38,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1312311':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(222,42,37,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1358500':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,40,36,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1369368':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,37,35,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1434517':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(214,35,34,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1434576':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,33,33,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1467180':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(210,30,32,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1564992':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(207,28,31,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1613898':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(205,26,30,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1630200':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(202,24,29,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1673672':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(199,23,28,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1711710':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(197,22,28,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1793220':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(194,22,27,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1874730':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(191,21,27,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '1956240':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(188,21,26,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2037750':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(186,20,25,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2092090':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(183,19,25,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2241525':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(180,19,24,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2301299':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(177,18,24,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2390960':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(175,17,23,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2405904':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(172,17,22,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2510508':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(169,16,22,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2581150':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(166,15,21,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2630056':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(162,14,21,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2749604':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(157,13,20,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '3097380':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(152,12,19,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '3403400':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(146,10,19,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '3889600':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(141,9,18,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '4084080':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(135,8,17,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '4862000':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,7,16,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '5105100':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,5,16,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '5348200':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(119,4,15,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '5591300':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(114,3,14,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '5834400':
+                    return {
+                pane: 'pane_Gitphinngnghip_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(108,1,14,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Gitphinngnghip_1');
+        map.getPane('pane_Gitphinngnghip_1').style.zIndex = 401;
+        map.getPane('pane_Gitphinngnghip_1').style['mix-blend-mode'] = 'normal';
+        var layer_Gitphinngnghip_1 = new L.geoJson(json_Gitphinngnghip_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Gitphinngnghip_1',
+            layerName: 'layer_Gitphinngnghip_1',
+            pane: 'pane_Gitphinngnghip_1',
+            onEachFeature: pop_Gitphinngnghip_1,
+            style: style_Gitphinngnghip_1_0,
+        });
+        bounds_group.addLayer(layer_Gitphinngnghip_1);
+        map.addLayer(layer_Gitphinngnghip_1);
+        function style_Hintrngsdngt_2_0(feature) {
+            switch(String(feature.properties['loaidat'])) {
+                case 'BCS':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,254,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'CAN':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,80,70,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'CLN':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,210,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'DCH':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'DGD':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'DNL':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'DVH':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'DYT':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'HNK':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,240,180,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'LUC':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,252,140,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'LUK':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,252,150,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'MNC':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(180,255,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'NTD':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(210,210,210,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'NTS':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(170,255,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'ODT':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,160,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'ODT+CLN':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,160,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'ODT+HNK':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,160,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'ODT+LUC':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,160,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'ODT+LUK':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,160,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'SKC':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(250,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'TIN':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(250,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'TON':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(250,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'TSC':
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,170,160,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane_Hintrngsdngt_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(150,96,208,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Hintrngsdngt_2');
+        map.getPane('pane_Hintrngsdngt_2').style.zIndex = 402;
+        map.getPane('pane_Hintrngsdngt_2').style['mix-blend-mode'] = 'normal';
+        var layer_Hintrngsdngt_2 = new L.geoJson(json_Hintrngsdngt_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Hintrngsdngt_2',
+            layerName: 'layer_Hintrngsdngt_2',
+            pane: 'pane_Hintrngsdngt_2',
+            onEachFeature: pop_Hintrngsdngt_2,
+            style: style_Hintrngsdngt_2_0,
+        });
+        bounds_group.addLayer(layer_Hintrngsdngt_2);
+        map.addLayer(layer_Hintrngsdngt_2);
+        function style_Giaothng_3_0() {
+            return {
+                pane: 'pane_Giaothng_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(145,82,45,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Giaothng_3');
+        map.getPane('pane_Giaothng_3').style.zIndex = 403;
+        map.getPane('pane_Giaothng_3').style['mix-blend-mode'] = 'normal';
+        var layer_Giaothng_3 = new L.geoJson(json_Giaothng_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Giaothng_3',
+            layerName: 'layer_Giaothng_3',
+            pane: 'pane_Giaothng_3',
+            onEachFeature: pop_Giaothng_3,
+            style: style_Giaothng_3_0,
+        });
+        bounds_group.addLayer(layer_Giaothng_3);
+        map.addLayer(layer_Giaothng_3);
+
+        /* =====================================================================
+           5. THANH TÌM KIẾM THỬA ĐẤT (Số tờ / Số thửa / Chủ sử dụng đất)
+           ===================================================================== */
+        (function() {
+            var box = document.getElementById('lt-search');
+            var input = document.getElementById('lt-search-input');
+            var list = document.getElementById('lt-search-list');
+            var clearBtn = document.getElementById('lt-search-clear');
+            L.DomEvent.disableClickPropagation(box);
+            L.DomEvent.disableScrollPropagation(list);
+
+            function norm(s) {
+                return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+            }
+            var index = null;
+            function buildIndex() {
+                if (index) { return index; }
+                var byKey = {}; index = [];
+                // Ưu tiên lớp Hiện trạng (đầy đủ thửa), sau đó tới lớp giá phi nông nghiệp / nông nghiệp
+                [layer_Hintrngsdngt_2, layer_Gitphinngnghip_1, layer_Gitnngnghip_0].forEach(function(grp) {
+                    grp.eachLayer(function(fl) {
+                        var p = (fl.feature && fl.feature.properties) || {};
+                        var soto = isEmpty(p.soto) ? '' : String(p.soto).trim();
+                        var sothua = isEmpty(p.sothua) ? '' : String(p.sothua).trim();
+                        var csdd = isEmpty(p.csdd) ? '' : String(p.csdd).trim();
+                        if (!soto && !sothua && !csdd) { return; }
+                        var key = soto + '|' + sothua + '|' + norm(csdd);
+                        var e = byKey[key];
+                        if (!e) {
+                            e = byKey[key] = {
+                                soto: soto, sothua: sothua, csdd: csdd,
+                                loaidat: isEmpty(p.loaidat) ? '' : String(p.loaidat),
+                                diachi: isEmpty(p.diachi) ? '' : String(p.diachi),
+                                nsoto: norm(soto), nsothua: norm(sothua), ncsdd: norm(csdd), items: []
+                            };
+                            index.push(e);
+                        }
+                        e.items.push({group: grp, fl: fl});
+                    });
+                });
+                return index;
+            }
+            function numOf(s) { var n = parseFloat(s); return isNaN(n) ? Infinity : n; }
+            function search(q) {
+                var nq = norm(q);
+                if (!nq) { return []; }
+                var idx = buildIndex(), out = [], m;
+                function push(e, s) { if (s > 0) { out.push({e: e, s: s}); } }
+                if ((m = nq.match(/^(?:to\s*)?(\d+)\s*(?:[\/,;\-]|\s)\s*(?:thua\s*)?(\d+)$/))) {
+                    idx.forEach(function(e) {
+                        if (e.nsoto === m[1]) {
+                            push(e, e.nsothua === m[2] ? 100 : (e.nsothua.indexOf(m[2]) === 0 ? 60 : 0));
+                        }
+                    });
+                }
+                if (!out.length && (m = nq.match(/^to\s*(\d+)$/))) {
+                    idx.forEach(function(e) { push(e, e.nsoto === m[1] ? 100 : (e.nsoto.indexOf(m[1]) === 0 ? 50 : 0)); });
+                } else if (!out.length && (m = nq.match(/^thua\s*(\d+)$/))) {
+                    idx.forEach(function(e) { push(e, e.nsothua === m[1] ? 100 : (e.nsothua.indexOf(m[1]) === 0 ? 50 : 0)); });
+                } else if (!out.length && /^\d+$/.test(nq)) {
+                    idx.forEach(function(e) {
+                        var s = 0;
+                        if (e.nsoto === nq || e.nsothua === nq) { s = 90; }
+                        else if (e.nsoto.indexOf(nq) === 0 || e.nsothua.indexOf(nq) === 0) { s = 50; }
+                        push(e, s);
+                    });
+                }
+                if (!out.length) {
+                    var tokens = nq.split(' ');
+                    idx.forEach(function(e) {
+                        var hay = e.ncsdd + ' ' + e.nsoto + ' ' + e.nsothua, ok = true;
+                        for (var i = 0; i < tokens.length; i++) { if (hay.indexOf(tokens[i]) < 0) { ok = false; break; } }
+                        if (!ok) { return; }
+                        var s = 10;
+                        if (e.ncsdd.indexOf(nq) === 0) { s += 30; } else if (e.ncsdd.indexOf(nq) > 0) { s += 20; }
+                        push(e, s);
+                    });
+                }
+                out.sort(function(a, b) {
+                    return (b.s - a.s) || (numOf(a.e.soto) - numOf(b.e.soto)) || (numOf(a.e.sothua) - numOf(b.e.sothua)) ||
+                           a.e.csdd.localeCompare(b.e.csdd, 'vi');
+                });
+                return out;
+            }
+
+            var shown = [], active = -1, timer = null;
+            function render(q) {
+                var res = search(q);
+                shown = res.slice(0, 40);
+                active = -1;
+                if (!norm(q)) { box.classList.remove('is-open'); list.innerHTML = ''; return; }
+                var html = '';
+                if (!shown.length) {
+                    html = '<div class="lt-search-empty">Không tìm thấy thửa đất phù hợp với “' + esc(q) + '”.</div>';
+                } else {
+                    html = '<div class="lt-search-meta">' + (res.length > shown.length ? 'Hiển thị ' + shown.length + '/' + res.length + ' kết quả – nhập thêm từ khóa để thu hẹp' : 'Tìm thấy ' + res.length + ' kết quả') + '</div>';
+                    shown.forEach(function(r, i) {
+                        var e = r.e, sub = [];
+                        if (e.csdd) { sub.push(esc(e.csdd)); }
+                        if (e.diachi) { sub.push(esc(e.diachi)); }
+                        html += '<button type="button" class="lt-search-item" data-i="' + i + '">' +
+                                '<div class="lt-si-top"><span>Tờ ' + esc(e.soto || '—') + ' · Thửa ' + esc(e.sothua || '—') + '</span>' +
+                                (e.loaidat ? fmtCodes(e.loaidat) : '') + '</div>' +
+                                '<div class="lt-si-sub">' + (sub.join(' — ') || 'Chưa có thông tin chủ sử dụng') + '</div></button>';
+                    });
+                }
+                list.innerHTML = html;
+                box.classList.add('is-open');
+            }
+            function setActive(i) {
+                var items = list.querySelectorAll('.lt-search-item');
+                if (!items.length) { return; }
+                active = (i + items.length) % items.length;
+                for (var k = 0; k < items.length; k++) { items[k].classList.toggle('is-active', k === active); }
+                items[active].scrollIntoView({block: 'nearest'});
+            }
+
+            var hl = null;
+            map.createPane('pane_search');
+            map.getPane('pane_search').style.zIndex = 650;
+            map.getPane('pane_search').style.pointerEvents = 'none';
+            function clearHighlight() { if (hl) { map.removeLayer(hl); hl = null; } }
+            function choose(i) {
+                var r = shown[i];
+                if (!r) { return; }
+                var e = r.e, t = null;
+                for (var k = 0; k < e.items.length; k++) { if (map.hasLayer(e.items[k].group)) { t = e.items[k]; break; } }
+                if (!t) { t = e.items[0]; map.addLayer(t.group); }
+                input.value = 'Tờ ' + e.soto + ' · Thửa ' + e.sothua;
+                box.classList.remove('is-open', 'has-value');
+                box.classList.add('has-value');
+                input.blur();
+                clearHighlight();
+                try {
+                    hl = L.geoJSON(t.fl.toGeoJSON(), {
+                        pane: 'pane_search', interactive: false,
+                        style: {color: '#00b4ff', weight: 4, fillColor: '#00b4ff', fillOpacity: 0.18, dashArray: ''}
+                    }).addTo(map);
+                } catch (err) {}
+                map.closePopup();
+                map.fitBounds(t.fl.getBounds(), {maxZoom: 20, paddingTopLeft: [40, 100], paddingBottomRight: [40, 40]});
+                setTimeout(function() {
+                    t.fl.openPopup();
+                    map.once('popupclose', clearHighlight);
+                }, 450);
+            }
+
+            input.addEventListener('input', function() {
+                box.classList.toggle('has-value', !!input.value);
+                clearTimeout(timer);
+                timer = setTimeout(function() { render(input.value); }, 120);
+            });
+            input.addEventListener('focus', function() { buildIndex(); if (input.value) { render(input.value); } });
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+                else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); if (!list.innerHTML) { render(input.value); } choose(active >= 0 ? active : 0); }
+                else if (e.key === 'Escape') { box.classList.remove('is-open'); input.blur(); }
+            });
+            list.addEventListener('click', function(e) {
+                var b = e.target.closest ? e.target.closest('.lt-search-item') : null;
+                if (b) { choose(parseInt(b.getAttribute('data-i'), 10)); }
+            });
+            clearBtn.addEventListener('click', function() {
+                input.value = '';
+                box.classList.remove('is-open', 'has-value');
+                list.innerHTML = '';
+                clearHighlight();
+                input.focus();
+            });
+            document.addEventListener('mousedown', function(e) { if (!box.contains(e.target)) { box.classList.remove('is-open'); } });
+            document.addEventListener('touchstart', function(e) { if (!box.contains(e.target)) { box.classList.remove('is-open'); } }, {passive: true});
+            setTimeout(buildIndex, 800);   // dựng sẵn chỉ mục sau khi bản đồ tải xong
+        })();
+
+        /* =====================================================================
+           2 + 3. DANH SÁCH LỚP, CHÚ GIẢI GỘP NHÓM VÀ BẢN ĐỒ NỀN
+           ===================================================================== */
+        // Chú giải gốc của qgis2web: giữ nguyên nhãn + ô màu, chỉ bỏ những dòng không có đối tượng nào trên bản đồ.
+        // (Không động tới hàm style nên màu tô của thửa đất không đổi.)
+        function trimLegend(label, json, field, isPrice) {
+            var feats = (json && json.features) || [];
+            if (!feats.length) { return label; }
+            var present = {};
+            feats.forEach(function(f) { present[String((f.properties || {})[field])] = true; });
+            var tmp = document.createElement('div');
+            tmp.innerHTML = label;
+            var rows = tmp.querySelectorAll('tr');
+            if (!rows.length) { return label; }
+            var i, key;
+            for (i = 0; i < rows.length; i++) {
+                key = rows[i].cells[1].textContent;
+                var keep = key !== '' && !!present[key];   // bỏ luôn dòng màu không có ghi chú giá đất
+                if (!keep) { rows[i].parentNode.removeChild(rows[i]); }
+            }
+            if (isPrice) {   // thêm đơn vị đồng/m² và định dạng số cho các mức giá
+                var left = tmp.querySelectorAll('tr');
+                for (i = 0; i < left.length; i++) {
+                    var cell = left[i].cells[1], num = fmtNumber(cell.textContent, 0);
+                    if (num !== null) { cell.textContent = num + ' đồng/m²'; }
+                }
+            }
+            if (!tmp.querySelectorAll('tr').length) {
+                var t = tmp.querySelector('table');
+                if (t) { t.parentNode.removeChild(t); }
+            }
+            return tmp.innerHTML;
+        }
+        var overlaysTree = [
+            {label: '<img src="legend/Giaothng_3.png" /> Giao thông', layer: layer_Giaothng_3},
+            {label: trimLegend('Hiện trạng sử dụng đất<br /><table><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_BCS0.png" /></td><td>BCS</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_CAN1.png" /></td><td>CAN</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_CLN2.png" /></td><td>CLN</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_DCH3.png" /></td><td>DCH</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_DGD4.png" /></td><td>DGD</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_DNL5.png" /></td><td>DNL</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_DVH6.png" /></td><td>DVH</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_DYT7.png" /></td><td>DYT</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_HNK8.png" /></td><td>HNK</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_LUC9.png" /></td><td>LUC</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_LUK10.png" /></td><td>LUK</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_MNC11.png" /></td><td>MNC</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_NTD12.png" /></td><td>NTD</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_NTS13.png" /></td><td>NTS</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_ODT14.png" /></td><td>ODT</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_ODTCLN15.png" /></td><td>ODT+CLN</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_ODTHNK16.png" /></td><td>ODT+HNK</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_ODTLUC17.png" /></td><td>ODT+LUC</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_ODTLUK18.png" /></td><td>ODT+LUK</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_SKC19.png" /></td><td>SKC</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_TIN20.png" /></td><td>TIN</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_TON21.png" /></td><td>TON</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_TSC22.png" /></td><td>TSC</td></tr><tr><td style="text-align: center;"><img src="legend/Hintrngsdngt_2_23.png" /></td><td></td></tr></table>', json_Hintrngsdngt_2, 'loaidat', false), layer: layer_Hintrngsdngt_2},
+            {label: trimLegend('Giá đất phi nông nghiệp<br /><table><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_5320.png" /></td><td>532</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2282281.png" /></td><td>228228</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2445302.png" /></td><td>244530</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2510513.png" /></td><td>251051</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2662664.png" /></td><td>266266</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2689835.png" /></td><td>268983</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2717006.png" /></td><td>271700</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2771347.png" /></td><td>277134</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2988708.png" /></td><td>298870</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_3043049.png" /></td><td>304304</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_31788910.png" /></td><td>317889</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_32332311.png" /></td><td>323323</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_32604012.png" /></td><td>326040</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_34967813.png" /></td><td>349678</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_35321014.png" /></td><td>353210</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_35565515.png" /></td><td>355655</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_35864416.png" /></td><td>358644</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_36679517.png" /></td><td>366795</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_36951218.png" /></td><td>369512</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_38038019.png" /></td><td>380380</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_38853120.png" /></td><td>388531</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_40347521.png" /></td><td>403475</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_40755022.png" /></td><td>407550</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_41570123.png" /></td><td>415701</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_41841824.png" /></td><td>418418</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_43472025.png" /></td><td>434720</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_43743726.png" /></td><td>437437</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_44015427.png" /></td><td>440154</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_44830528.png" /></td><td>448305</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_45645629.png" /></td><td>456456</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_47547530.png" /></td><td>475475</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_47554531.png" /></td><td>475545</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_47819232.png" /></td><td>478192</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_47927933.png" /></td><td>479279</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_48118134.png" /></td><td>481181</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_48417035.png" /></td><td>484170</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_48906036.png" /></td><td>489060</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_49992837.png" /></td><td>499928</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_53253238.png" /></td><td>532532</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_53263239.png" /></td><td>532632</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_54992140.png" /></td><td>549921</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_56241941.png" /></td><td>562419</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_58578542.png" /></td><td>585785</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_59991443.png" /></td><td>599914</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_60860844.png" /></td><td>608608</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_61132545.png" /></td><td>611325</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_61241246.png" /></td><td>612412</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_64189147.png" /></td><td>641891</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_65208048.png" /></td><td>652080</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_66946949.png" /></td><td>669469</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_67925050.png" /></td><td>679250</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_67935051.png" /></td><td>679350</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_68468452.png" /></td><td>684684</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_70302453.png" /></td><td>703024</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_71321254.png" /></td><td>713212</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_71321355.png" /></td><td>713213</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_71331856.png" /></td><td>713318</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_73033057.png" /></td><td>730330</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_74989258.png" /></td><td>749892</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_76076059.png" /></td><td>760760</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_78125360.png" /></td><td>781253</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_79879861.png" /></td><td>798798</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_81510062.png" /></td><td>815100</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_83683663.png" /></td><td>836836</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_86944064.png" /></td><td>869440</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_87487465.png" /></td><td>874874</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_87867866.png" /></td><td>878678</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_91291267.png" /></td><td>912912</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_95638468.png" /></td><td>956384</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_97812069.png" /></td><td>978120</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_100420370.png" /></td><td>1004203</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_102702671.png" /></td><td>1027026</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_104332872.png" /></td><td>1043328</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_107593273.png" /></td><td>1075932</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_108680074.png" /></td><td>1086800</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_109549475.png" /></td><td>1095494</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_114114076.png" /></td><td>1141140</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_119548077.png" /></td><td>1195480</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_119819778.png" /></td><td>1198197</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_125525479.png" /></td><td>1255254</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_130410680.png" /></td><td>1304106</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_130416081.png" /></td><td>1304160</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_131231182.png" /></td><td>1312311</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_135850083.png" /></td><td>1358500</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_136936884.png" /></td><td>1369368</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_143451785.png" /></td><td>1434517</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_143457686.png" /></td><td>1434576</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_146718087.png" /></td><td>1467180</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_156499288.png" /></td><td>1564992</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_161389889.png" /></td><td>1613898</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_163020090.png" /></td><td>1630200</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_167367291.png" /></td><td>1673672</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_171171092.png" /></td><td>1711710</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_179322093.png" /></td><td>1793220</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_187473094.png" /></td><td>1874730</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_195624095.png" /></td><td>1956240</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_203775096.png" /></td><td>2037750</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_209209097.png" /></td><td>2092090</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_224152598.png" /></td><td>2241525</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_230129999.png" /></td><td>2301299</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2390960100.png" /></td><td>2390960</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2405904101.png" /></td><td>2405904</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2510508102.png" /></td><td>2510508</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2581150103.png" /></td><td>2581150</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2630056104.png" /></td><td>2630056</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_2749604105.png" /></td><td>2749604</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_3097380106.png" /></td><td>3097380</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_3403400107.png" /></td><td>3403400</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_3889600108.png" /></td><td>3889600</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_4084080109.png" /></td><td>4084080</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_4862000110.png" /></td><td>4862000</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_5105100111.png" /></td><td>5105100</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_5348200112.png" /></td><td>5348200</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_5591300113.png" /></td><td>5591300</td></tr><tr><td style="text-align: center;"><img src="legend/Gitphinngnghip_1_5834400114.png" /></td><td>5834400</td></tr></table>', json_Gitphinngnghip_1, 'gia_ODT', true), layer: layer_Gitphinngnghip_1},
+            {label: trimLegend('Giá đất nông nghiệp<br /><table><tr><td style="text-align: center;"><img src="legend/Gitnngnghip_0_414000.png" /></td><td>41400</td></tr><tr><td style="text-align: center;"><img src="legend/Gitnngnghip_0_540001.png" /></td><td>54000</td></tr><tr><td style="text-align: center;"><img src="legend/Gitnngnghip_0_2.png" /></td><td></td></tr></table>', json_Gitnngnghip_0, 'CLN', true), layer: layer_Gitnngnghip_0},]
+        var baseTree = [
+            {label: 'Bản đồ Google Map', layer: basemapGoogle},
+            {label: 'Ảnh vệ tinh (Esri/Google Satellite)', layer: basemapSatellite}
+        ];
+        var lay = L.control.layers.tree(baseTree, overlaysTree, {
+            collapsed: false,
+        });
+        lay.addTo(map);
+        (function() {
+            var c = lay.getContainer();
+            // Tiêu đề bảng + nút thu gọn / mở rộng
+            var head = document.createElement('div');
+            head.className = 'lt-layers-head';
+            head.setAttribute('role', 'button');
+            head.setAttribute('tabindex', '0');
+            head.innerHTML = '<i class="fas fa-layer-group"></i><span>Lớp bản đồ &amp; chú giải</span><i class="fas fa-chevron-up lt-layers-chev"></i>';
+            c.insertBefore(head, c.firstChild);
+            function toggle() { c.classList.toggle('lt-min'); }
+            head.addEventListener('click', toggle);
+            head.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+            // Tự thu gọn mặc định trên điện thoại
+            if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) { c.classList.add('lt-min'); }
+            // Đưa nhóm "Bản đồ nền" xuống dưới cùng bảng
+            var sec = c.querySelector('.leaflet-control-layers-list');
+            var base = sec && sec.querySelector('.leaflet-control-layers-base');
+            if (base && base.parentNode === sec) { sec.appendChild(base); }
+        })();
+        setBounds();
+        </script>
+        <script src="./custom_code/custom.js"></script>
+    </body>
+</html>
